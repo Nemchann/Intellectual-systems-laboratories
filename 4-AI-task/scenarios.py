@@ -105,7 +105,8 @@ def print_scenario(name, description, answers, plants, compatibility, graph, exp
         # Формируем объяснение для текущего растения.
         explanation = explain_result(
             result,
-            explanations
+            explanations,
+            answers,
         )
 
         print("\n" + "-" * 72)
@@ -182,12 +183,6 @@ def main():
         "должны меняться в зависимости от ответов пользователя."
     )
 
-    for result in results:
-        explanation = explain_result(
-            result,
-            explanations
-        )
-
     results = print_scenario(
         name=name,
         description=scenario["description"],
@@ -197,6 +192,14 @@ def main():
         graph=graph,
         explanations=explanations
     )
+
+    for result in results:
+        explanation = explain_result(
+            result,
+            explanations,
+            answers=scenario["answers"],
+        )
+
 
 
 if __name__ == "__main__":

@@ -25,27 +25,39 @@ def get_level(value, levels):
     return "low"
 
 
-def explain_nodes(result, explanations):
+
+def explain_nodes(result, explanations, answers):
     """Формирование объяснений отдельных узлов."""
 
     node_explanations = []
 
-    for node_id, node_info in explanations["nodes"].items():
+    for node_id, value in result["nodes"].items():
 
-        # Берём только те узлы, для которых есть описание
-        # и которые присутствуют в результате расчёта.
-        if node_id not in result["nodes"]:
+        if node_id not in explanations["nodes"]:
             continue
 
-        value = result["nodes"][node_id]
+        node_info = explanations["nodes"][node_id]
 
-        # Особая обработка узла безопасности животных.
+        if (
+                node_id == "a07-1"
+                and "flowering" not in answers["appearance"]
+        ):
+            continue
+
+        if (
+                node_id == "a07-2"
+                and "foliage" not in answers["appearance"]
+        ):
+            continue
+
+        # Особая обработка безопасности животных.
         if node_id == "c04":
 
-            if value >= 1.0:
-                description = node_info["safe"]
-            else:
-                description = node_info["unsafe"]
+            description = (
+                node_info["safe"]
+                if value >= 1.0
+                else node_info["unsafe"]
+            )
 
             node_explanations.append({
                 "id": node_id,
@@ -67,10 +79,40 @@ def explain_nodes(result, explanations):
             "value": value,
             "level": level,
             "level_label": explanations["levels"][level]["label"],
-            "description": node_info["description"]
+            "description": node_info[level]
         })
 
     return node_explanations
+
+
+def explain_groups(result, explanations):
+    """Формирование объяснений AND/OR-групп."""
+
+    group_explanations = []
+
+    for group_id, value in result["groups"].items():
+
+        if group_id not in explanations["groups"]:
+            continue
+
+        group_info = explanations["groups"][group_id]
+
+        level = get_level(
+            value,
+            explanations["levels"]
+        )
+
+        group_explanations.append({
+            "id": group_id,
+            "name": group_info["name"],
+            "value": value,
+            "level": level,
+            "level_label": explanations["levels"][level]["label"],
+            "description": group_info[level]
+        })
+
+    return group_explanations
+
 
 
 def explain_groups(result, explanations):
@@ -102,12 +144,13 @@ def explain_groups(result, explanations):
     return group_explanations
 
 
-def explain_result(result, explanations):
+def explain_result(result, explanations, answers):
     """Формирование полного объяснения результата."""
 
     node_explanations = explain_nodes(
         result,
-        explanations
+        explanations,
+        answers
     )
 
     group_explanations = explain_groups(
